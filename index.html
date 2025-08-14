@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Daily Meal Planner & Grocery List</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #fefefe;
+    max-width: 600px;
+    margin: 2rem auto;
+    padding: 1rem;
+    color: #333;
+  }
+  h1, h2 {
+    text-align: center;
+    color: #2c3e50;
+  }
+  label {
+    display: block;
+    margin-top: 1rem;
+    font-weight: bold;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 0.4rem;
+    font-size: 1rem;
+    box-sizing: border-box;
+  }
+  button {
+    margin-top: 1rem;
+    background: #27ae60;
+    color: white;
+    border: none;
+    padding: 0.7rem 1rem;
+    font-size: 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    width: 100%;
+  }
+  button:hover {
+    background: #219150;
+  }
+  ul {
+    list-style: none;
+    padding-left: 0;
+  }
+  li {
+    margin: 0.3rem 0;
+    display: flex;
+    align-items: center;
+  }
+  li input[type="checkbox"] {
+    margin-right: 0.7rem;
+  }
+  #grocery-list {
+    margin-top: 1rem;
+  }
+  #clear-btn {
+    background: #e74c3c;
+    margin-top: 0.5rem;
+  }
+  #clear-btn:hover {
+    background: #c0392b;
+  }
+  .meal-input {
+    margin-bottom: 0.5rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>Daily Meal Planner & Grocery List</h1>
+
+<form id="meal-form">
+  <label for="breakfast">Breakfast (comma separated ingredients)</label>
+  <input type="text" id="breakfast" placeholder="e.g. eggs, bread, butter" />
+
+  <label for="lunch">Lunch (comma separated ingredients)</label>
+  <input type="text" id="lunch" placeholder="e.g. rice, chicken, salad" />
+
+  <label for="dinner">Dinner (comma separated ingredients)</label>
+  <input type="text" id="dinner" placeholder="e.g. pasta, tomato sauce, cheese" />
+
+  <button type="submit">Generate Grocery List</button>
+</form>
+
+<section id="grocery-list-section" style="display:none;">
+  <h2>Grocery List</h2>
+  <ul id="grocery-list"></ul>
+  <button id="clear-btn">Clear Grocery List</button>
+</section>
+
+<script>
+  const mealForm = document.getElementById('meal-form');
+  const groceryListSection = document.getElementById('grocery-list-section');
+  const groceryListElem = document.getElementById('grocery-list');
+  const clearBtn = document.getElementById('clear-btn');
+
+  // Load grocery list from localStorage
+  function loadGroceryList() {
+    const stored = localStorage.getItem('groceryList');
+    if (stored) {
+      const items = JSON.parse(stored);
+      renderGroceryList(items);
+      groceryListSection.style.display = 'block';
+    }
+  }
+
+  // Render grocery list with checkboxes
+  function renderGroceryList(items) {
+    groceryListElem.innerHTML = '';
+    items.forEach((item, index) => {
+      const li = document.createElement('li');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = item.checked || false;
+      checkbox.addEventListener('change', () => {
+        items[index].checked = checkbox.checked;
+        localStorage.setItem('groceryList', JSON.stringify(items));
+      });
+      li.appendChild(checkbox);
+      li.appendChild(document.createTextNode(item.name));
+      groceryListElem.appendChild(li);
+    });
+  }
+
+  // Merge meal ingredients, remove duplicates, and save the grocery list
+  function generateGroceryList(breakfast, lunch, dinner) {
+    const ingredients = [];
+    function addItems(str) {
+      if (!str) return;
+      str.split(',').map(s => s.trim().toLowerCase()).forEach(i => {
+        if(i && !ingredients.find(item => item.name === i)) {
+          ingredients.push({name: i, checked: false});
+        }
+      });
+    }
+    addItems(breakfast);
+    addItems(lunch);
+    addItems(dinner);
+    localStorage.setItem('groceryList', JSON.stringify(ingredients));
+    return ingredients;
+  }
+
+  mealForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const breakfast = document.getElementById('breakfast').value;
+    const lunch = document.getElementById('lunch').value;
+    const dinner = document.getElementById('dinner').value;
+    
+    const groceryItems = generateGroceryList(breakfast, lunch, dinner);
+    renderGroceryList(groceryItems);
+    groceryListSection.style.display = 'block';
+    mealForm.reset();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    localStorage.removeItem('groceryList');
+    groceryListElem.innerHTML = '';
+    groceryListSection.style.display = 'none';
+  });
+
+  // Onload
+  loadGroceryList();
+</script>
+
+</body>
+</html>
